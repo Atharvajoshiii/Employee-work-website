@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "-p", "3000"],
+      "port": 3000
+    },
+    {
+      "name": "backend-dev",
+      "runtimeExecutable": "backend/.venv-windows/Scripts/python.exe",
+      "runtimeArgs": ["-c", "import os, uvicorn; os.chdir('backend'); uvicorn.run('app.main:app', app_dir='.', host='127.0.0.1', port=8000)"],
+      "port": 8000
+    },
+    {
+      "name": "frontend-prod-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "start", "--", "-p", "3001"],
+      "port": 3001
+    }
+  ]
+}
