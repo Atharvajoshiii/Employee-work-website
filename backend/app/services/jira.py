@@ -181,49 +181,7 @@ class JiraService:
         return row
 
     async def run_read_tool(self, user_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        if name == "jira_search_issues":
-            query = str(args.get("query", "")).strip()
-            status = str(args.get("status", "")).strip()
-            assignee = str(args.get("assignee") or "").strip()
-            clauses = [f"project = {PROJECT_KEY}"]
-            # Status-only natural-language searches should not also be treated
-            # as a full-text phrase. For example, KAN-2 may be In Progress
-            # without the words "in progress" appearing in its summary/body.
-            if status and _is_status_only_query(query, status):
-                query = ""
-            issue_key = query.upper()
-            if issue_key.startswith(f"{PROJECT_KEY}-") and issue_key[len(PROJECT_KEY) + 1:].isdigit():
-                clauses.append(f"key = {issue_key}")
-            elif query:
-                clauses.append(f'text ~ "{_jql_escape(query)}"')
-            if status:
-                if status.casefold() in {"open", "unresolved", "not done"}:
-                    clauses.append("statusCategory != Done")
-                elif status.casefold() in {"done", "complete", "completed"}:
-                    clauses.append("statusCategory = Done")
-                else:
-                    clauses.append(f'status = "{_jql_escape(status)}"')
-            if assignee.casefold() in {"me", "myself", "currentuser", "current user", "assigned to me"}:
-                clauses.append("assignee = currentUser()")
-            elif assignee:
-                people = await self.api(user_id, "GET", "user/assignable/search", params={"project": PROJECT_KEY, "query": assignee[:100], "maxResults": 10})
-                exact = [person for person in people if str(person.get("displayName", "")).casefold() == assignee.casefold()]
-                if len(exact) != 1:
-                    raise JiraError(f"I couldn’t identify one exact assignable Jira user named ‘{assignee}’. Try their exact Jira display name.")
-                account_id = str(exact[0].get("accountId", ""))
-                if not account_id:
-                    raise JiraError("Jira did not return an account ID for that user. Try again or search by another exact display name.")
-                clauses.append(f'assignee = "{_jql_escape(account_id)}"')
-            data = await self.api(user_id, "GET", "search/jql", params={"jql": " AND ".join(clauses) + " ORDER BY updated DESC", "maxResults": min(max(int(args.get("limit", 8)), 1), 20), "fields": "summary,status,issuetype,priority,assignee,updated"})
-            return {"type": "issues", "items": [_simplify_issue(item, self.settings.jira_site_url or "") for item in data.get("issues", [])]}
-        if name == "jira_get_issue":
-            key = _require_issue_key(args.get("issue_key"))
-            data = await self.api(user_id, "GET", f"issue/{quote(key)}", params={"fields": "summary,description,status,issuetype,priority,assignee,reporter,created,updated,duedate,labels,comment"})
-            return {"type": "issue", "item": _simplify_issue(data, self.settings.jira_site_url or "", detail=True)}
-        if name == "jira_get_project":
-            data = await self.api(user_id, "GET", f"project/{PROJECT_KEY}")
-            return {"type": "project", "item": {"key": data.get("key"), "name": data.get("name"), "description": _plain_text(data.get("description")), "project_type": data.get("projectTypeKey")}}
-        raise JiraError("That Jira read action is not available.")
+        raise JiraError("Live Jira reads are disabled. PinePal answers Jira questions from its static knowledge base.")
 
     async def run_write_tool(self, user_id: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
         if name == "jira_create_issue":
