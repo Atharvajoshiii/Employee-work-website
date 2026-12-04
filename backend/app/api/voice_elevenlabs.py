@@ -15,7 +15,7 @@ from app.core.ratelimit import chat_limiter, voice_limiter
 from app.services.elevenlabs_voice import ElevenLabsVoiceError, ElevenLabsVoiceService, pcm_rate
 from app.services.supabase_store import SupabaseStoreError
 from app.services.voice_identity import VoiceIdentityError, issue_voice_identity, verify_voice_identity
-from app.services.voice_tools import _DIRECT_TOOLS, _ask, _direct, _respond
+from app.services.voice_tools import _DIRECT_TOOLS, _ask, _direct, _respond, show_ui
 
 router = APIRouter(prefix="/api/v1/voice/elevenlabs", tags=["ElevenLabs voice"])
 settings = get_settings()
@@ -165,6 +165,8 @@ class _Relay:
     async def execute(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         try:
             chat_limiter.check(self.identity["user_id"])
+            if name == "show_ui":
+                return show_ui(args)  # structured JSON for the screen; the agent keeps speaking as normal
             if name in _DIRECT_TOOLS:
                 return await _direct(self.identity, name, args, self.tz)
             if name == "ask_pinepal":

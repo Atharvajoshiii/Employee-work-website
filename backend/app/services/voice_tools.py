@@ -251,6 +251,77 @@ async def _ask(identity: dict[str, str], voice_token: str, request: str, tz: str
 
 _DIRECT_TOOLS = {"get_servicenow_approvals", "get_servicenow_requests", "get_calendar_today", "get_reminders"}
 
+# ── show_ui: the voice agent sends structured JSON for the screen while it speaks ───────────────────────────────
+# The spoken answer stays plain speech. The agent also calls `show_ui` with the same facts as JSON; we validate it here
+# and forward it to the browser as a `ui_component` card, which the frontend draws as a schedule, list or summary.
+
+_UI_TYPES = {"schedule", "list", "summary"}
+_UI_TONES = {"good", "warn", "bad", "info"}
+_UI_ITEM_FIELDS = (("subtitle", 160), ("time", 24), ("status", 32), ("owner", 40), ("due", 32), ("tag", 32))
+_UI_MAX_ITEMS = 8
+_UI_MAX_METRICS = 4
+
+
+def _ui_text(value: Any, limit: int) -> str | None:
+    """Plain, single-line, length-capped text; anything that isn't a string or number is dropped."""
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return None
+    text = " ".join(str(value).split())[:limit]
+    return text or None
+
+
+def sanitize_ui(args: dict[str, Any]) -> dict[str, Any] | None:
+    """Whitelist and clip what the model sent, so only a known shape ever reaches the browser. None if nothing is usable."""
+    kind = args.get("type") if args.get("type") in _UI_TYPES else "list"
+
+    items: list[dict[str, Any]] = []
+    for raw in (args.get("items") if isinstance(args.get("items"), list) else [])[:_UI_MAX_ITEMS]:
+        if not isinstance(raw, dict):
+            continue
+        title = _ui_text(raw.get("title"), 120)
+        if not title:
+            continue
+        item: dict[str, Any] = {"title": title}
+        for key, limit in _UI_ITEM_FIELDS:
+            value = _ui_text(raw.get(key), limit)
+            if value:
+                item[key] = value
+        if raw.get("tone") in _UI_TONES:
+            item["tone"] = raw["tone"]
+        items.append(item)
+
+    metrics: list[dict[str, Any]] = []
+    for raw in (args.get("metrics") if isinstance(args.get("metrics"), list) else [])[:_UI_MAX_METRICS]:
+        if not isinstance(raw, dict):
+            continue
+        label, value = _ui_text(raw.get("label"), 40), _ui_text(raw.get("value"), 24)
+        if not label or not value:
+            continue
+        metric: dict[str, Any] = {"label": label, "value": value}
+        if raw.get("tone") in _UI_TONES:
+            metric["tone"] = raw["tone"]
+        metrics.append(metric)
+
+    if not items and not metrics:
+        return None
+    data: dict[str, Any] = {"type": kind, "title": _ui_text(args.get("title"), 80) or "Details", "items": items, "metrics": metrics}
+    for key, limit in (("subtitle", 120), ("note", 200)):
+        value = _ui_text(args.get(key), limit)
+        if value:
+            data[key] = value
+    return data
+
+
+def show_ui(args: Any) -> dict[str, Any]:
+    """Tool handler: no data lookup, just validate the model's JSON and hand it to the browser as a card."""
+    data = sanitize_ui(args if isinstance(args, dict) else {})
+    if not data:
+        return {"output": "There was nothing to show on screen.", "cards": []}
+    return {
+        "output": "The details are now on the user's screen. Do not read them out again.",
+        "cards": [{"event": "ui_component", "data": data}],
+    }
+
 
 async def _direct(identity: dict[str, str], name: str, args: dict[str, Any], tz: str) -> dict[str, Any]:
     """Fast path for the most common read requests: call the app straight away, with no agent step in between."""

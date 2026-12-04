@@ -8,6 +8,7 @@ import { OutlookFolders, OutlookMailDetail, OutlookMailList, OutlookSchedule } f
 import { NotesCard, RemindersCard, type Note, type Reminder } from "@/components/responses/PersonalCards";
 import { ServiceNowApprovalsList, ServiceNowRequestDetail, ServiceNowRequestsList } from "@/components/responses/ServiceNowCards";
 import { TeamsChatList, TeamsMessages } from "@/components/responses/TeamsCards";
+import { UiComponentCard } from "@/components/responses/UiComponentCard";
 import { useApi } from "@/lib/hooks/useApi";
 import { useConnect } from "@/lib/hooks/useConnect";
 import type { ServiceNowApproval, ServiceNowRequest } from "@/lib/types/api";
@@ -77,6 +78,9 @@ export function ResultCard({ card }: { card: CardEvent }) {
         return <RemindersCard reminders={reminders} onComplete={(id) => api.post(`/api/v1/reminders/${id}/complete`).then(() => undefined)} />;
       }
       return null;
+
+    case "ui_component":
+      return <UiComponentCard data={d} />;
 
     default:
       return <DemoCard event={card.event} data={d} />;

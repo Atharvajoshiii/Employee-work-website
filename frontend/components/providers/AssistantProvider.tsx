@@ -31,6 +31,7 @@ export const CARD_EVENTS = new Set([
   "appointment_pto",
   "handover",
   "approval_required",
+  "ui_component", // structured JSON the voice agent sends through show_ui
 ]);
 
 export type CardEvent = { event: string; data: Record<string, unknown> };

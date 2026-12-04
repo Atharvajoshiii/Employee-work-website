@@ -25,8 +25,60 @@ QUICK_TOOLS: list[dict[str, Any]] = [
     _quick_tool("get_reminders", "List the user's active reminders. Use for 'my reminders', 'what do I need to do'."),
 ]
 
+_UI_TONE = {"type": "string", "enum": ["good", "warn", "bad", "info"], "description": "good = on track/done, warn = needs attention, bad = blocked/late, info = neutral."}
+
+# Parameter schema for `show_ui`. The same JSON is what the ElevenLabs agent's client tool must declare
+# (see backend/docs/elevenlabs-show-ui.md), so both voice engines send the screen the same structured data.
+SHOW_UI_PARAMETERS: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": ["schedule", "list", "summary"], "description": "schedule = meetings/events with times; list = items with owner/due/status; summary = headline numbers."},
+        "title": {"type": "string", "description": "Short card title, e.g. \"Today's meetings\"."},
+        "subtitle": {"type": "string", "description": "Optional one-line context."},
+        "items": {
+            "type": "array",
+            "description": "Up to 8 rows, in the order spoken.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "subtitle": {"type": "string"},
+                    "time": {"type": "string", "description": "For schedule rows, e.g. \"10:00 AM\"."},
+                    "status": {"type": "string", "description": "Short label, e.g. \"Concluded\", \"Blocked\", \"Due Friday\"."},
+                    "tone": _UI_TONE,
+                    "owner": {"type": "string"},
+                    "due": {"type": "string"},
+                    "tag": {"type": "string"},
+                },
+                "required": ["title"],
+            },
+        },
+        "metrics": {
+            "type": "array",
+            "description": "Up to 4 headline numbers.",
+            "items": {
+                "type": "object",
+                "properties": {"label": {"type": "string"}, "value": {"type": "string"}, "tone": _UI_TONE},
+                "required": ["label", "value"],
+            },
+        },
+        "note": {"type": "string", "description": "Optional footnote."},
+    },
+    "required": ["type", "title"],
+}
+
 TOOLS: list[dict[str, Any]] = [
     *QUICK_TOOLS,
+    {
+        "type": "function",
+        "name": "show_ui",
+        "description": (
+            "Show structured details on the user's screen while you speak. Call it together with your spoken answer when the "
+            "answer has several items (meetings, blockers, owners, due dates, key numbers) and no result card was already "
+            "shown by another tool. Use only facts you were given or just said. It does not replace speaking."
+        ),
+        "parameters": SHOW_UI_PARAMETERS,
+    },
     {
         "type": "function",
         "name": "ask_pinepal",
@@ -83,6 +135,10 @@ def build_instructions(name: str, role: str) -> str:
         "Vary the wording. Then speak the result in your own words. Add nothing that the result did not say.\n"
         "- The result is a compact factual summary; ids appear in square brackets. Never read ids aloud. "
         "Details appear as cards on the user's screen, so give the headline and one or two highlights, not the whole list.\n"
+        "- SCREEN: when your answer lists several things (meetings, blockers, owners, due dates, key numbers) and no "
+        "other tool already put a card on screen, also call show_ui with the same facts as structured JSON, while you "
+        "speak the answer normally. show_ui never replaces speaking, and you must not read its contents aloud again. "
+        "Skip it for greetings, small talk, and one-line answers.\n"
         "- Each ask_pinepal call does one step. If the user wants to act on something from a result "
         "(for example 'approve the first one'), call ask_pinepal again and include that item's id in the request.\n\n"
         "CHANGES\n"

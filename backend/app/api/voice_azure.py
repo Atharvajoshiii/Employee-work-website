@@ -8,7 +8,7 @@ import websockets
 from fastapi import APIRouter, Header, HTTPException, WebSocket, WebSocketDisconnect
 
 from app.api.jira_agent import current_user_id, personas
-from app.services.voice_tools import _DIRECT_TOOLS, _ask, _direct, _respond
+from app.services.voice_tools import _DIRECT_TOOLS, _ask, _direct, _respond, show_ui
 from app.core.config import get_settings
 from app.core.persona import PERSONAS, current_persona, set_persona
 from app.core.ratelimit import chat_limiter, voice_limiter
@@ -29,6 +29,7 @@ _WORKING_LABELS = {
     "get_calendar_today": "Checking your calendar",
     "get_reminders": "Checking your reminders",
     "respond_to_proposal": "Applying your decision",
+    "show_ui": "Preparing the details",
 }
 _APP_LABELS = {
     "servicenow": "Checking ServiceNow", "jira": "Checking Jira", "outlook": "Checking Outlook",
@@ -187,6 +188,8 @@ class _Relay:
             args = {}
         try:
             chat_limiter.check(self.identity["user_id"])
+            if name == "show_ui":
+                return show_ui(args)  # structured JSON for the screen; the model keeps speaking as normal
             if name in _DIRECT_TOOLS:
                 return await _direct(self.identity, name, args, self.tz)
             if name == "ask_pinepal":
