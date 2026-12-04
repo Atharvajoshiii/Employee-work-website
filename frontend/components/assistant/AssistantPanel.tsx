@@ -8,6 +8,7 @@ import { SuggestionChip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Waveform } from "@/components/ui/Waveform";
 import { cn } from "@/lib/cn";
+import { GenUiReply, VoicePending, cleanReply, parseReply } from "./GenUiReply";
 import { Markdown } from "./Markdown";
 import { ResultCard } from "./ResultCard";
 
@@ -34,6 +35,7 @@ export function Thinking({ label }: { label: string }) {
 /** User messages are bubbles; assistant replies are open, formatted text (like Claude / ChatGPT). */
 export function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.role === "user";
+  const items = !mine && !message.error ? parseReply(message.text) : null;
   return (
     <div className={cn("flex flex-col gap-3", mine ? "items-end" : "items-stretch")}>
       {mine && message.text && (
@@ -50,8 +52,10 @@ export function Bubble({ message }: { message: ChatMessage }) {
             <p role="alert" className="min-w-0 flex-1 pt-1 text-[14px] leading-6 text-coral">
               {message.text}
             </p>
+          ) : items ? (
+            <GenUiReply items={items} streaming={message.streaming} />
           ) : (
-            <Markdown className="min-w-0 flex-1">{message.text}</Markdown>
+            <Markdown className="min-w-0 flex-1">{cleanReply(message.text)}</Markdown>
           )}
         </div>
       )}
@@ -171,7 +175,12 @@ export function AssistantPanel() {
             </div>
           </div>
         ) : (
-          messages.map((m) => <Bubble key={m.id} message={m} />)
+          <>
+            {messages.map((m) => (
+              <Bubble key={m.id} message={m} />
+            ))}
+            <VoicePending />
+          </>
         )}
       </div>
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bubble } from "@/components/assistant/AssistantPanel";
+import { VoicePending } from "@/components/assistant/GenUiReply";
 import { useAssistant } from "@/components/providers/AssistantProvider";
 import { useProfile } from "@/components/providers/ProfileProvider";
 import { Icon } from "@/components/ui/Icon";
@@ -116,6 +117,7 @@ export function PinePalInline({
               {messages.map((m) => (
                 <Bubble key={m.id} message={m} />
               ))}
+              <VoicePending />
             </div>
           )}
 

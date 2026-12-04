@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Bubble } from "@/components/assistant/AssistantPanel";
+import { VoicePending } from "@/components/assistant/GenUiReply";
 import { useAssistant } from "@/components/providers/AssistantProvider";
 import { Icon } from "@/components/ui/Icon";
 import { Waveform } from "@/components/ui/Waveform";
@@ -165,6 +166,7 @@ export function PoAssistant({ config }: { config: AssistantConfig }) {
               {messages.map((m) => (
                 <Bubble key={m.id} message={m} />
               ))}
+              <VoicePending />
             </div>
 
             <div className="border-t border-white/10 px-5 pb-5 pt-4">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bubble } from "@/components/assistant/AssistantPanel";
+import { VoicePending } from "@/components/assistant/GenUiReply";
 import { useAssistant } from "@/components/providers/AssistantProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -212,6 +213,7 @@ export function ConversationThread() {
       {messages.map((m) => (
         <Bubble key={m.id} message={m} />
       ))}
+      <VoicePending />
     </section>
   );
 }

@@ -2,6 +2,10 @@
 
 export type Phase = "morning" | "afternoon" | "evening";
 
+/** Session-only state shared by the three phases. Real approvals and assignments come from Jira / ServiceNow later. */
+export type Res = { approved: boolean; assigned: boolean; reviewed: boolean; escalated: boolean; digest: boolean; focus: boolean };
+export const NO_RES: Res = { approved: false, assigned: false, reviewed: false, escalated: false, digest: false, focus: false };
+
 export const PHASES: Record<
   Phase,
   {
