@@ -1,29 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";
 
-function PineMark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 3c3 2 4.5 5 4.5 8.5S15 18 12 20c-3-2-4.5-5-4.5-8.5S9 5 12 3z" />
-      <path d="M12 8v12 M12 11l-2-1.5 M12 11l2-1.5 M12 14.5l-2.5-1.5 M12 14.5l2.5-1.5" />
-    </svg>
-  );
-}
-
 export function BrandMark() {
   return (
     <Link href="/developer" className="flex items-center gap-3" aria-label="Baptist Health T&D Pulse home">
-      <span className="grid size-11 place-items-center rounded-xl border border-aqua/30 bg-navy-900/80 text-aqua">
-        <PineMark />
-      </span>
-      <span className="leading-tight">
-        <span className="block font-brand text-[18px] font-semibold text-ink">Baptist Health</span>
-        <span className="block text-[11px] font-medium text-muted">T&amp;D Pulse</span>
-      </span>
+      <Image src="/brand/baptist-logo.png" alt="Baptist Health" width={176} height={44} priority className="h-9 w-auto" />
+      <span aria-hidden className="hidden h-6 w-px bg-white/20 sm:block" />
+      <span className="hidden text-[12px] font-medium text-muted sm:block">T&amp;D Pulse</span>
     </Link>
   );
 }
