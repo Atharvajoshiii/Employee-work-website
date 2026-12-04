@@ -26,7 +26,7 @@ export function TechLeadDashboard() {
 
   return (
     <div className="space-y-5 py-6">
-      {phase === "morning" && <MorningView res={res} setRes={update} />}
+      {phase === "morning" && <MorningView res={res} setRes={update} onReview={() => go("afternoon")} />}
       {phase === "afternoon" && <AfternoonView res={res} setRes={update} />}
       {phase === "evening" && <EveningView res={res} setRes={update} />}
       <PhaseButton label={cfg.next.label} onClick={() => go(cfg.next.phase)} />

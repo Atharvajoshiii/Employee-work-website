@@ -115,7 +115,7 @@ const SYSTEMS: { name: string; uptime: string; metric: string; ok: boolean; colo
   { name: "Notifications", uptime: "99.7%", metric: "124 ms latency", ok: true, color: "#5ed6f0", series: [8, 9, 8, 8, 9, 8, 9, 8, 9, 9, 8, 9] },
 ];
 
-export function MorningView({ res, setRes }: { res: Res; setRes: (fn: (r: Res) => Res) => void }) {
+export function MorningView({ res, setRes, onReview }: { res: Res; setRes: (fn: (r: Res) => Res) => void; onReview: () => void }) {
   const toast = useToast();
   const [seen, setSeen] = useState(false);
 
@@ -162,7 +162,7 @@ export function MorningView({ res, setRes }: { res: Res; setRes: (fn: (r: Res) =
               Pine Pal / AI Morning Briefing
             </Eyebrow>
             <h1 className="mt-4 font-display text-[32px] font-semibold leading-10 text-ink">Good morning, Daniel</h1>
-            <OutlineButton className="mt-4 min-h-10 rounded-full px-5" icon="chevron-right" onClick={() => document.getElementById("tl-attention")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            <OutlineButton className="mt-4 min-h-10 rounded-full px-5" icon="chevron-right" onClick={onReview}>
               Review Priorities
             </OutlineButton>
           </div>

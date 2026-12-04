@@ -8,7 +8,7 @@ import { SuggestionChip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Waveform } from "@/components/ui/Waveform";
 import { cn } from "@/lib/cn";
-import { VoicePending, cleanReply } from "./GenUiReply";
+import { GenUiBlocks, VoicePending, cleanReply, extractBlocks } from "./GenUiReply";
 import { Markdown } from "./Markdown";
 import { ResultCard } from "./ResultCard";
 
@@ -35,9 +35,10 @@ export function Thinking({ label }: { label: string }) {
 /** User messages are bubbles; assistant replies are open, formatted text (like Claude / ChatGPT). */
 export function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.role === "user";
-  // A spoken answer that came with native cards (Jira, ServiceNow, ...) is shown as those cards, not repeated as text.
-  const cardsAreTheAnswer = !!message.voice && message.cards.length > 0;
-  const showText = !mine && !!message.text && !cardsAreTheAnswer;
+  // Hybrid: the text always shows. Native cards (Jira, ServiceNow, ...) follow it; when the backend sent none, work answers
+  // such as a meeting list or owners and due dates get components built from the text. Greetings and general chat stay text.
+  const showText = !mine && !!message.text;
+  const blocks = !mine && !message.error && !message.streaming && message.cards.length === 0 ? extractBlocks(message.text) : null;
   return (
     <div className={cn("flex flex-col gap-3", mine ? "items-end" : "items-stretch")}>
       {mine && message.text && (
@@ -62,6 +63,11 @@ export function Bubble({ message }: { message: ChatMessage }) {
       {!mine && message.streaming && (
         <div className={message.text ? "pl-10" : ""}>
           <Thinking label={message.status ?? "Thinking"} />
+        </div>
+      )}
+      {blocks && (
+        <div className="w-full sm:pl-10">
+          <GenUiBlocks blocks={blocks} />
         </div>
       )}
       {message.cards.map((card, i) => (
