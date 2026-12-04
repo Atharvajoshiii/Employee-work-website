@@ -43,6 +43,8 @@ export type ChatMessage = {
   status?: string;
   streaming?: boolean;
   error?: boolean;
+  /** Came from a live voice call. When it carries native cards, the cards are the answer and the spoken text is not shown again. */
+  voice?: boolean;
 };
 
 export type VoiceState = {
@@ -236,8 +238,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       if (!cards.length) return;
       setMessages((ms) => {
         const last = ms[ms.length - 1];
-        if (last?.role === "assistant") return [...ms.slice(0, -1), { ...last, cards: [...last.cards, ...cards] }];
-        return [...ms, { id: uid(), role: "assistant", text: "", cards }];
+        if (last?.role === "assistant") return [...ms.slice(0, -1), { ...last, voice: true, cards: [...last.cards, ...cards] }];
+        return [...ms, { id: uid(), role: "assistant", text: "", cards, voice: true }];
       });
       if (cards.some((c) => c.event === "approval_required")) refreshNotifications();
     },
@@ -256,7 +258,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         onWorking: (label) =>
           setVoice((v) => (v.phase === "idle" || v.phase === "error" ? v : { ...v, working: label ?? undefined })),
         onUserText: (text) => setMessages((ms) => [...ms, { id: uid(), role: "user", text, cards: [] }]),
-        onAssistantText: (text) => setMessages((ms) => [...ms, { id: uid(), role: "assistant", text, cards: [] }]),
+        onAssistantText: (text) =>
+          setMessages((ms) => {
+            const last = ms[ms.length - 1];
+            // The tool's cards can land before the spoken text; keep them as one reply instead of two.
+            if (last?.role === "assistant" && last.voice && last.cards.length && !last.text) {
+              return [...ms.slice(0, -1), { ...last, text }];
+            }
+            return [...ms, { id: uid(), role: "assistant", text, cards: [], voice: true }];
+          }),
         onCards: (cards, resolved) => {
           attachCards(cards);
           if (resolved) {

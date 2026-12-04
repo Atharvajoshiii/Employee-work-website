@@ -1,11 +1,13 @@
 "use client";
 
+import { useAssistant } from "@/components/providers/AssistantProvider";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ProgressRing } from "@/components/ui/Progress";
 import { cn } from "@/lib/cn";
 import {
   DECISIONS,
   MORNING_TILES,
+  PHASES,
   READINESS,
   READINESS_METRICS,
   SENTIMENT_MORNING,
@@ -17,47 +19,63 @@ const barTone = { pulse: "bg-pulse", aqua: "bg-aqua", amber: "bg-amber" } as con
 const textTone = { pulse: "text-pulse", aqua: "text-aqua", amber: "text-amber" } as const;
 
 export function ReadinessHero({ pendingDecisions }: { pendingDecisions: number }) {
+  const { ask } = useAssistant();
   return (
-    <Panel label="Release readiness" className="p-6">
+    <Panel label="Release readiness" className="bg-linear-to-br from-[#0f5a74]/80 via-navy-800/90 to-navy-900 p-6">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-aqua">{READINESS.eyebrow}</p>
-          <h2 className="mt-1 font-display text-[20px] font-semibold text-ink">{READINESS.title}</h2>
-        </div>
-        <ProgressRing value={READINESS.value} size={72} stroke={7} tone="pulse" label={`${READINESS.value} percent ready`}>
-          <span className="font-display text-[17px] font-semibold text-ink">{READINESS.value}%</span>
+        <h2 className="font-display text-[22px] font-semibold text-ink">{READINESS.title}</h2>
+        <ProgressRing value={READINESS.value} size={64} stroke={6} tone="pulse" label={`${READINESS.value} percent ready`}>
+          <span className="font-display text-[16px] font-semibold text-ink">{READINESS.value}%</span>
         </ProgressRing>
       </div>
 
-      <div className="mt-4 flex items-center gap-4 rounded-xl border border-aqua/20 bg-navy-950/60 p-3.5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-aqua/30 bg-navy-900 text-aqua">
+      <div className="-mt-3 flex items-center gap-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy-950/40 text-aqua">
           <Icon name="calendar" size={18} />
         </span>
         <div className="shrink-0">
           <p className="text-[9px] font-bold uppercase tracking-wide text-aqua">Upcoming meeting</p>
-          <p className="font-display text-[15px] font-semibold text-ink">{READINESS.meeting.time}</p>
+          <p className="font-display text-[17px] font-semibold text-ink">{READINESS.meeting.time}</p>
         </div>
-        <div className="min-w-0 border-l border-white/10 pl-4">
-          <p className="text-[13px] font-semibold text-ink">{READINESS.meeting.title}</p>
-          <p className="text-[11px] text-muted">{READINESS.meeting.detail}</p>
+        <div className="min-w-0">
+          <p className="font-display text-[16px] font-semibold text-ink">{READINESS.meeting.title}</p>
+          <p className="mt-0.5 text-[12px] text-muted">{READINESS.meeting.detail}</p>
         </div>
       </div>
 
-      <p className="mb-2 mt-5 text-[11px] font-semibold text-ink">Today’s Snapshot</p>
-      <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-5">
+      <p className="mt-5 text-[13px] font-semibold text-aqua">Ask Pine Pal</p>
+      <ul className="mt-2.5 grid gap-3 @2xl:grid-cols-3">
+        {PHASES.morning.suggestions.map((s) => (
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => void ask(s)}
+              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-aqua/40 bg-aqua/10 px-4 text-[13px] font-semibold text-ink transition hover:border-aqua hover:bg-aqua/20"
+            >
+              <Icon name="sparkle" size={16} className="shrink-0 text-ink" />
+              <span className="truncate">{s}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-5 text-[13px] font-semibold text-ink">Today’s Snapshot</p>
+      <ul className="mt-2.5 grid grid-cols-2 gap-3 @2xl:grid-cols-5">
         {MORNING_TILES.map((t) => {
           const value = t.id === "decisions" ? String(pendingDecisions) : t.value;
           return (
-            <li key={t.id} className={cn("flex flex-col rounded-xl border p-3.5", t.critical ? "border-coral/50 bg-coral/10" : "border-aqua/30 bg-navy-900/60")}>
-              <p className={cn("font-display text-[22px] font-semibold leading-7", t.critical ? "text-coral" : "text-ink")}>{value}</p>
-              <p className="mt-1 text-[12px] font-semibold text-ink">{t.label}</p>
-              <p className="mt-1 text-[11px] leading-4 text-muted">{t.hint}</p>
-              <span className="mt-3 w-fit rounded-full bg-pulse/15 px-2 py-0.5 text-[10px] font-semibold text-pulse">{t.gain}</span>
+            <li key={t.id} className={cn("flex flex-col rounded-2xl border p-4", t.critical ? "border-coral/60 bg-[#2f1519]" : "border-aqua/30 bg-navy-900/70")}>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className={cn("font-display text-[26px] font-semibold leading-8", t.critical ? "text-coral" : "text-ink")}>{value}</p>
+                <span className={cn("text-[11px] font-semibold", t.critical ? "text-coral" : "text-pulse")}>{t.gain}</span>
+              </div>
+              <p className="mt-2 text-[13px] font-semibold text-ink">{t.label}</p>
+              <p className="mt-3 text-[11px] leading-4 text-muted">{t.hint}</p>
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 text-[10px] text-muted">{READINESS.footnote}</p>
+      <p className="mt-4 text-[11px] text-muted">{READINESS.footnote}</p>
     </Panel>
   );
 }

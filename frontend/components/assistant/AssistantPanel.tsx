@@ -35,7 +35,10 @@ export function Thinking({ label }: { label: string }) {
 /** User messages are bubbles; assistant replies are open, formatted text (like Claude / ChatGPT). */
 export function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.role === "user";
-  const items = !mine && !message.error ? parseReply(message.text) : null;
+  // A spoken answer that came with native cards (Jira, ServiceNow, ...) is shown as those cards, not repeated as text.
+  const cardsAreTheAnswer = !!message.voice && message.cards.length > 0;
+  const showText = !mine && !!message.text && !cardsAreTheAnswer;
+  const items = showText && !message.error ? parseReply(message.text) : null;
   return (
     <div className={cn("flex flex-col gap-3", mine ? "items-end" : "items-stretch")}>
       {mine && message.text && (
@@ -43,7 +46,7 @@ export function Bubble({ message }: { message: ChatMessage }) {
           {message.text}
         </p>
       )}
-      {!mine && message.text && (
+      {showText && (
         <div className="flex gap-3">
           <span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-linear-to-br from-aqua to-pulse text-navy-950">
             <Icon name="sparkle" size={14} />
