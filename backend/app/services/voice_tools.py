@@ -270,12 +270,26 @@ def _ui_text(value: Any, limit: int) -> str | None:
     return text or None
 
 
+def _ui_list(args: dict[str, Any], key: str) -> list[Any]:
+    """A list the model sent either as a real array or, for tool editors without nested types, as a JSON string
+    under `key` or `<key>_json`."""
+    value = args.get(key)
+    if value is None:
+        value = args.get(f"{key}_json")
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return []
+    return value if isinstance(value, list) else []
+
+
 def sanitize_ui(args: dict[str, Any]) -> dict[str, Any] | None:
     """Whitelist and clip what the model sent, so only a known shape ever reaches the browser. None if nothing is usable."""
     kind = args.get("type") if args.get("type") in _UI_TYPES else "list"
 
     items: list[dict[str, Any]] = []
-    for raw in (args.get("items") if isinstance(args.get("items"), list) else [])[:_UI_MAX_ITEMS]:
+    for raw in _ui_list(args, "items")[:_UI_MAX_ITEMS]:
         if not isinstance(raw, dict):
             continue
         title = _ui_text(raw.get("title"), 120)
@@ -291,7 +305,7 @@ def sanitize_ui(args: dict[str, Any]) -> dict[str, Any] | None:
         items.append(item)
 
     metrics: list[dict[str, Any]] = []
-    for raw in (args.get("metrics") if isinstance(args.get("metrics"), list) else [])[:_UI_MAX_METRICS]:
+    for raw in _ui_list(args, "metrics")[:_UI_MAX_METRICS]:
         if not isinstance(raw, dict):
             continue
         label, value = _ui_text(raw.get("label"), 40), _ui_text(raw.get("value"), 24)
