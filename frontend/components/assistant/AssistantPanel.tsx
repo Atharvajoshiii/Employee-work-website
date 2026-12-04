@@ -8,7 +8,7 @@ import { SuggestionChip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Waveform } from "@/components/ui/Waveform";
 import { cn } from "@/lib/cn";
-import { GenUiReply, VoicePending, cleanReply, parseReply } from "./GenUiReply";
+import { VoicePending, cleanReply } from "./GenUiReply";
 import { Markdown } from "./Markdown";
 import { ResultCard } from "./ResultCard";
 
@@ -38,7 +38,6 @@ export function Bubble({ message }: { message: ChatMessage }) {
   // A spoken answer that came with native cards (Jira, ServiceNow, ...) is shown as those cards, not repeated as text.
   const cardsAreTheAnswer = !!message.voice && message.cards.length > 0;
   const showText = !mine && !!message.text && !cardsAreTheAnswer;
-  const items = showText && !message.error ? parseReply(message.text) : null;
   return (
     <div className={cn("flex flex-col gap-3", mine ? "items-end" : "items-stretch")}>
       {mine && message.text && (
@@ -55,8 +54,6 @@ export function Bubble({ message }: { message: ChatMessage }) {
             <p role="alert" className="min-w-0 flex-1 pt-1 text-[14px] leading-6 text-coral">
               {message.text}
             </p>
-          ) : items ? (
-            <GenUiReply items={items} streaming={message.streaming} />
           ) : (
             <Markdown className="min-w-0 flex-1">{cleanReply(message.text)}</Markdown>
           )}
